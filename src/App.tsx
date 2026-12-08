@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
 import {
   Layers,
@@ -16,8 +16,49 @@ import {
   FORWARD_CONSENSUS_DATA,
 } from './data/holdingsData';
 
+type TabView = 'all' | 'summary' | 'beat_miss' | 'forward';
+
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'all' | 'beat_miss' | 'forward'>('all');
+  const [activeTab, setActiveTab] = useState<TabView>('all');
+
+  // Handle URL hash changes and deep linking
+  useEffect(() => {
+    const handleHashNavigation = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash.includes('table-2') || hash.includes('beat') || hash.includes('miss')) {
+        const el = document.getElementById('table-2');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (hash.includes('table-3') || hash.includes('forward')) {
+        const el = document.getElementById('table-3');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (hash.includes('table-1') || hash.includes('summary')) {
+        const el = document.getElementById('table-1');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    };
+
+    // Run on mount
+    handleHashNavigation();
+    window.addEventListener('hashchange', handleHashNavigation);
+    return () => window.removeEventListener('hashchange', handleHashNavigation);
+  }, []);
+
+  const handleNavClick = (tab: TabView, targetId: string) => {
+    setActiveTab(tab);
+    window.history.pushState(null, '', `#${targetId}`);
+    setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 50);
+  };
 
   // Summary Metrics Rows for Table 1
   const summaryRows = [
@@ -108,33 +149,39 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Navigation / Filter Controls */}
-      <div className="tab-navigation">
+      {/* Navigation Controls */}
+      <nav className="tab-navigation" aria-label="Table Navigation">
         <button
           className={`tab-btn ${activeTab === 'all' ? 'active' : ''}`}
-          onClick={() => setActiveTab('all')}
+          onClick={() => handleNavClick('all', 'table-1')}
         >
           Complete Overview (All 3 Tables)
         </button>
         <button
+          className={`tab-btn ${activeTab === 'summary' ? 'active' : ''}`}
+          onClick={() => handleNavClick('summary', 'table-1')}
+        >
+          Table 1: Executive Summary
+        </button>
+        <button
           className={`tab-btn ${activeTab === 'beat_miss' ? 'active' : ''}`}
-          onClick={() => setActiveTab('beat_miss')}
+          onClick={() => handleNavClick('beat_miss', 'table-2')}
         >
           Table 2: Earnings Beat / Miss
         </button>
         <button
           className={`tab-btn ${activeTab === 'forward' ? 'active' : ''}`}
-          onClick={() => setActiveTab('forward')}
+          onClick={() => handleNavClick('forward', 'table-3')}
         >
           Table 3: Consensus Forward EPS (FY26E)
         </button>
-      </div>
+      </nav>
 
       {/* ========================================================================= */}
       {/* TABLE 1: Executive Summary & ETF-Level Metrics                            */}
       {/* ========================================================================= */}
-      {(activeTab === 'all' || activeTab === 'beat_miss') && (
-        <section className="section-card table-section">
+      {(activeTab === 'all' || activeTab === 'summary') && (
+        <section id="table-1" className="section-card table-section">
           <div className="section-header">
             <div className="section-title-wrap">
               <span className="table-badge">Table 1</span>
@@ -186,7 +233,7 @@ export const App: React.FC = () => {
       {/* TABLE 2: Earnings Beat / Miss                                              */}
       {/* ========================================================================= */}
       {(activeTab === 'all' || activeTab === 'beat_miss') && (
-        <section className="section-card table-section">
+        <section id="table-2" className="section-card table-section">
           <div className="section-header">
             <div className="section-title-wrap">
               <span className="table-badge table-badge-beat">Table 2</span>
@@ -292,7 +339,7 @@ export const App: React.FC = () => {
       {/* TABLE 3: Consensus Forward EPS (FY26E)                                     */}
       {/* ========================================================================= */}
       {(activeTab === 'all' || activeTab === 'forward') && (
-        <section className="section-card table-section">
+        <section id="table-3" className="section-card table-section">
           <div className="section-header">
             <div className="section-title-wrap">
               <span className="table-badge table-badge-forward">Table 3</span>
