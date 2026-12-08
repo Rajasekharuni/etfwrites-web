@@ -111,14 +111,10 @@ export const App: React.FC = () => {
   ];
 
   // Totals for Table 2 (Quarterly Beat / Miss)
-  const totalActualQtrEps = QUARTERLY_BEAT_MISS_DATA.reduce((acc, h) => acc + h.actualQtrEps, 0);
-  const totalExpectedQtrEps = QUARTERLY_BEAT_MISS_DATA.reduce((acc, h) => acc + h.expectedQtrEps, 0);
   const totalActualQtrContrib = QUARTERLY_BEAT_MISS_DATA.reduce((acc, h) => acc + h.actualQtrContribution, 0);
   const totalExpectedQtrContrib = QUARTERLY_BEAT_MISS_DATA.reduce((acc, h) => acc + h.expectedQtrContribution, 0);
 
   // Totals for Table 3 (Forward FY26E)
-  const totalActualTtmEps = FORWARD_CONSENSUS_DATA.reduce((acc, h) => acc + h.actualTtmEps, 0);
-  const totalForwardEps = FORWARD_CONSENSUS_DATA.reduce((acc, h) => acc + h.forwardEps, 0);
   const totalActualContrib = FORWARD_CONSENSUS_DATA.reduce((acc, h) => acc + h.actualContribution, 0);
   const totalForwardContrib = FORWARD_CONSENSUS_DATA.reduce((acc, h) => acc + h.forwardContribution, 0);
 
@@ -309,24 +305,24 @@ export const App: React.FC = () => {
               <tfoot>
                 <tr className="totals-row">
                   <td colSpan={5}>
-                    <strong>Total Portfolio Aggregate (Equal Weight 100%)</strong>
+                    <strong>ETF Quarterly Lookthrough Total (10% Weighted Each)</strong>
                   </td>
-                  <td className="text-right">
-                    <strong>₹{totalActualQtrEps.toFixed(2)}</strong>
+                  <td className="text-right text-accent font-bold">
+                    ₹{totalActualQtrContrib.toFixed(2)}
                   </td>
-                  <td className="text-right">
-                    <strong>₹{totalExpectedQtrEps.toFixed(2)}</strong>
+                  <td className="text-right text-muted font-bold">
+                    ₹{totalExpectedQtrContrib.toFixed(2)}
                   </td>
                   <td className="text-center">
                     <span className="status-badge status-beat font-bold">
                       +{ETF_SUMMARY_METRICS.lastQuarterSurprisePercent}% Beat
                     </span>
                   </td>
-                  <td className="text-right text-accent">
-                    <strong>₹{totalActualQtrContrib.toFixed(2)}</strong>
+                  <td className="text-right text-accent font-bold">
+                    ₹{totalActualQtrContrib.toFixed(2)}
                   </td>
-                  <td className="text-right">
-                    <strong>₹{totalExpectedQtrContrib.toFixed(2)}</strong>
+                  <td className="text-right text-muted font-bold">
+                    ₹{totalExpectedQtrContrib.toFixed(2)}
                   </td>
                 </tr>
               </tfoot>
@@ -408,24 +404,24 @@ export const App: React.FC = () => {
               <tfoot>
                 <tr className="totals-row">
                   <td colSpan={5}>
-                    <strong>Total Portfolio Aggregate (Equal Weight 100%)</strong>
+                    <strong>ETF Annual Lookthrough Total (10% Weighted Each)</strong>
+                  </td>
+                  <td className="text-right text-muted font-bold">
+                    ₹{totalActualContrib.toFixed(2)}
+                  </td>
+                  <td className="text-right highlight-cell font-bold">
+                    ₹{totalForwardContrib.toFixed(2)}
                   </td>
                   <td className="text-right">
-                    <strong>₹{totalActualTtmEps.toFixed(2)}</strong>
-                  </td>
-                  <td className="text-right highlight-cell">
-                    <strong>₹{totalForwardEps.toFixed(2)}</strong>
-                  </td>
-                  <td className="text-right">
-                    <span className="growth-tag highlight-tag">
+                    <span className="growth-tag highlight-tag font-bold">
                       +{ETF_SUMMARY_METRICS.projectedEarningsGrowth}%
                     </span>
                   </td>
-                  <td className="text-right">
-                    <strong>₹{totalActualContrib.toFixed(2)}</strong>
+                  <td className="text-right font-bold">
+                    ₹{totalActualContrib.toFixed(2)}
                   </td>
-                  <td className="text-right text-accent">
-                    <strong>₹{totalForwardContrib.toFixed(2)}</strong>
+                  <td className="text-right text-accent font-bold">
+                    ₹{totalForwardContrib.toFixed(2)}
                   </td>
                 </tr>
               </tfoot>
