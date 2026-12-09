@@ -30,9 +30,10 @@ def main():
     print("Observability: Langfuse Cloud OTLP | Governance: Open Policy Agent (OPA)")
     print("=" * 70)
 
-    # Initialize Langfuse session tracking if configured
+    # Initialize Langfuse session tracking & root observation
     lf_client = None
     session_ctx = None
+    root_span = None
     if os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY"):
         try:
             import datetime
@@ -44,13 +45,26 @@ def main():
             session_ctx = propagate_attributes(
                 session_id=session_id,
                 user_id="etfwrites-pipeline-engine",
-                tags=["etfwrites", "dsp-nifty-top-10", "v2.0"],
-                metadata={"etf": "DSP Nifty Top 10 Equal Weight ETF", "version": "2.0.0"}
+                tags=["etfwrites", "dsp-nifty-top-10", "v2.1"],
+                metadata={"etf": "DSP Nifty Top 10 Equal Weight ETF", "version": "2.1.0"}
             )
             session_ctx.__enter__()
+
+            root_span = lf_client.start_as_current_observation(
+                name="DSP-Nifty-Top-10-Lookthrough-EPS-Run",
+                input={
+                    "etf_ticker": "TOP10BEES",
+                    "index_name": "DSP Nifty Top 10 Equal Weight ETF",
+                    "constituents_count": len(TOP_10_BLUECHIPS),
+                    "weight_per_constituent": "10.0%"
+                }
+            )
+            root_span.__enter__()
             print(f"🔭 Langfuse Session Active: {session_id}")
         except Exception as e:
             print(f"Notice: Langfuse session tracking not initialized: {e}")
+
+    app = build_graph()
 
     detailed_holdings = []
     total_ttm_contribution = 0.0
@@ -142,8 +156,38 @@ def main():
     print("\n" + "=" * 70)
     print("OPEN POLICY AGENT (OPA) GOVERNANCE VERIFICATION")
     print("=" * 70)
+
+    opa_span = None
+    if lf_client:
+        try:
+            opa_span = lf_client.start_as_current_observation(
+                name="OPA-Governance-Verification",
+                input={
+                    "policy": "policy.rego",
+                    "rules": ["cardinality_10", "equal_weights_100", "hallucination_bounds", "aggregate_match"],
+                    "holdings_count": len(detailed_holdings),
+                    "total_weight": sum(h["weight"] for h in detailed_holdings)
+                }
+            )
+            opa_span.__enter__()
+        except Exception:
+            pass
+
     allowed, violations, engine_name = validate_etf_payload(payload)
     print(f"Engine: {engine_name}")
+
+    if opa_span:
+        try:
+            opa_span.update(output={
+                "allow": allowed,
+                "violations_count": len(violations),
+                "violations": violations,
+                "engine": engine_name,
+                "status": "APPROVED" if allowed else "REJECTED"
+            })
+            opa_span.__exit__(None, None, None)
+        except Exception:
+            pass
 
     if not allowed:
         print("❌ OPA POLICY ENFORCEMENT FAILED: DATA PUBLICATION BLOCKED")
@@ -157,6 +201,20 @@ def main():
     print("   ✓ Equal weights (10% each) strictly reconciled (Sum: 100.0%)")
     print("   ✓ EPS values bounded within bluechip reality (no hallucinations)")
     print("   ✓ Aggregate mathematical lookthrough totals verified")
+
+    # Update root span output
+    if root_span:
+        try:
+            root_span.update(output={
+                "trailingLookthroughEps": total_ttm_rounded,
+                "expectedLookthroughEps": total_expected_rounded,
+                "projectedEarningsGrowth": f"+{overall_growth}%",
+                "opa_status": "PASSED",
+                "status": "COMPLETED"
+            })
+            root_span.__exit__(None, None, None)
+        except Exception:
+            pass
 
     # Record automated evaluation scores in Langfuse
     if lf_client:
@@ -200,6 +258,15 @@ def main():
             print("✓ Langfuse session telemetry flushed successfully.")
         except Exception as e:
             print(f"Notice: Langfuse flush: {e}")
+
+    # Export verified payload for web dashboard
+    web_data_path = os.path.join(os.path.dirname(__file__), "../src/data/etfData.json")
+    try:
+        with open(web_data_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
+        print(f"\n✓ Exported verified payload to {web_data_path}")
+    except Exception as e:
+        print(f"\nNote: Could not export to web_data_path: {e}")
 
 if __name__ == "__main__":
     main()
