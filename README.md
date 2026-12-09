@@ -1,74 +1,90 @@
-# etfwrites.com | ETF Lookthrough Analytics (v2.0)
+# etfwrites.com | ETF Lookthrough Analytics (v2.1)
 
-A modern, responsive financial dashboard built with **React 19**, **TypeScript**, and **Vanilla CSS** showcasing both **Trailing (TTM)** and **Expected (Forward FY+1)** Lookthrough Earnings Per Share (EPS) for the **DSP Nifty Top 10 Equal Weight ETF**.
+A modern, responsive financial dashboard built with **React 19**, **TypeScript**, and **Vanilla CSS** showcasing both **Trailing (TTM)** and **Expected (Forward FY+1)** Lookthrough Earnings Per Share (EPS) for the **DSP Nifty Top 10 Equal Weight ETF** (`TOP10BEES`).
 
-Live data metrics are aggregated, cross-checked against **Moneycontrol Brokerage Research / Consensus** and primary regulatory filings, and verified using the [LangGraph Self-RAG](https://github.com/langchain-ai/langgraph) automated pipeline.
-
----
-
-## 🌟 What's New in v2.0: Expected EPS Integration
-
-- **Dual-Metric Hero Display**: Direct comparison of **Trailing Lookthrough EPS (₹57.77)** vs. **Expected Lookthrough EPS (₹67.04)**, highlighting a **+16.0%** projected earnings expansion.
-- **Forward Valuation Ratios**: Implied **Forward P/E (18.6x)** vs. **Trailing P/E (21.6x)** demonstrating valuation discounts driven by bluechip earnings growth.
-- **Relative Earnings Contribution Chart**: Visual proportional contribution bars showing each constituent's standalone and forward weight in driving ETF earnings.
-- **Interactive Breakdown Table**:
-  - Filter by *All Metrics*, *Expected (Forward)*, or *Trailing (TTM)*.
-  - Multi-column sorting (Company, TTM EPS, Expected EPS, Projected Growth %, Expected Contribution).
-  - Real-time search across companies, tickers, and sectors.
-  - Sourcing metadata displaying consensus coverage count per stock (e.g. 35–42 institutional analysts).
+Live at: **[https://etfwrites.com](https://etfwrites.com)** (and [Cloudflare Workers](https://etfwrites-web.kishore-rajasekharuni.workers.dev/))
 
 ---
 
-## 🧮 Financial Methodology
+## 🌟 What's New in v2.1
 
-### 1. Trailing Lookthrough EPS
-$$\text{Contribution}_{i,\text{TTM}} = w_i \times \text{EPS}_{i,\text{TTM}}$$
-$$\text{Lookthrough EPS}_{\text{TTM}} = \sum_{i=1}^{10} \text{Contribution}_{i,\text{TTM}}$$
-
-### 2. Expected (Forward) Lookthrough EPS
-$$\text{Contribution}_{i,\text{fwd}} = w_i \times \text{EPS}_{i,\text{expected}}$$
-$$\text{Lookthrough EPS}_{\text{fwd}} = \sum_{i=1}^{10} \text{Contribution}_{i,\text{fwd}}$$
-
-### 3. Implied Forward Valuation
-$$\text{P/E}_{\text{fwd}} = \frac{P_{\text{ETF}}}{\text{Lookthrough EPS}_{\text{fwd}}}$$
-
----
-
-## 🏛️ Top 10 Equal-Weight Constituents
-
-| Constituent | Ticker | Sector | Weight | TTM EPS | Expected EPS (FY+1) | Proj. Growth | Consensus Source |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **HDFC Bank** | `HDFCBANK` | Banking & Financials | 10% | ₹13.43 | ₹16.25 | +21.0% | Moneycontrol / Refinitiv |
-| **Reliance Industries** | `RELIANCE` | Conglomerate & Energy | 10% | ₹59.69 | ₹68.50 | +14.8% | Moneycontrol / Bloomberg |
-| **ICICI Bank** | `ICICIBANK` | Banking & Financials | 10% | ₹163.67 | ₹188.20 | +15.0% | Moneycontrol / Trendlyne |
-| **Infosys** | `INFY` | Information Technology | 10% | ₹75.31 | ₹85.10 | +13.0% | Moneycontrol / Refinitiv |
-| **Tata Consultancy Services**| `TCS` | Information Technology | 10% | ₹38.37 | ₹44.50 | +16.0% | Moneycontrol / Broker Research |
-| **ITC Limited** | `ITC` | FMCG & Diversified | 10% | ₹16.51 | ₹18.40 | +11.4% | Moneycontrol / Motilal Oswal |
-| **Larsen & Toubro** | `LT` | Capital Goods & EPC | 10% | ₹37.81 | ₹44.25 | +17.0% | Moneycontrol / Trendlyne |
-| **Bharti Airtel** | `BHARTIARTL` | Telecommunications | 10% | ₹50.83 | ₹64.05 | +26.0% | Moneycontrol / Refinitiv |
-| **State Bank of India** | `SBIN` | Public Sector Banking | 10% | ₹97.29 | ₹111.90 | +15.0% | Moneycontrol / ICICI Securities |
-| **Axis Bank** | `AXISBANK` | Banking & Financials | 10% | ₹24.76 | ₹29.25 | +18.1% | Moneycontrol / Refinitiv |
+1. **Three-Table Analytical Architecture**:
+   * **Table 1: Executive Summary & ETF-Level Metrics**: Reference price (₹1,248.50), Actual Lookthrough EPS (₹57.77), Expected Forward EPS (₹67.04), +16.0% growth, Forward P/E (18.6x), and **Earnings Beat / Miss (+4.1% Beat)**.
+   * **Table 2: Earnings Beat / Miss**: Compares recent delivered vs. expected EPS across all 10 bluechips with status badges.
+   * **Table 3: Consensus Forward EPS (FY26E)**: Evaluates forward EPS growth and contribution.
+2. **Smooth Deep-Linking**: Full URL hash routing (`#table-1`, `#table-2`, `#table-3`) with smooth scrolling and target highlighting.
+3. **Open Policy Agent (OPA) Zero-Trust Governance**:
+   * Located in `pipeline/policy.rego` (Rego v1).
+   * Enforces 10/10 constituents, exact equal weighting (10% each = 100%), bluechip EPS boundaries (₹0.50–₹1,000), and aggregate reconciliation before any data can be published.
+4. **Langfuse OpenTelemetry Observability**:
+   * Native tracing of DuckDuckGo retrieval, document relevance grading, and Gemini 3.5 Flash Lite token consumption.
+   * Automatic score reporting (`opa_governance_passed`, `portfolio_weight_integrity`, `hallucination_risk`).
 
 ---
 
-## 🛠️ Local Development
+## 🏗️ Repository Structure
 
-```bash
-# Install dependencies
-npm install
-
-# Start local Vite development server
-npm run dev
-
-# Lint checking (oxlint)
-npm run lint
-
-# Production build
-npm run build
+```
+etfwrites-web/
+├── pipeline/                      # LangGraph Self-RAG Data Engine
+│   ├── policy.rego               # Open Policy Agent (OPA) Governance rules
+│   ├── opa_validator.py          # OPA evaluation (REST daemon + CLI + fallback)
+│   ├── nodes.py                  # LangGraph nodes with Langfuse tracing
+│   ├── graph.py                  # StateGraph workflow definition
+│   ├── state.py                  # Graph state definition
+│   ├── main.py                   # Automated orchestrator & JSON publisher
+│   ├── test_governance.py        # OPA & Langfuse unit tests
+│   └── requirements.txt          # Python dependencies
+├── src/                          # React 19 Frontend
+│   ├── data/holdingsData.ts      # Enriched constituent dataset
+│   ├── types.ts                  # TypeScript data contracts
+│   ├── App.tsx                   # Three-table dashboard component
+│   └── App.css                   # Responsive dark-theme styling
+├── wrangler.jsonc                # Cloudflare Worker & Custom Domain routing
+└── package.json                  # v2.1.0
 ```
 
 ---
 
-## 🚀 Cloudflare Deployment
+## 🛡️ OPA Governance Check
 
-The application is deployed to Cloudflare Pages / Workers at **[etfwrites-web.kishore-rajasekharuni.workers.dev](https://etfwrites-web.kishore-rajasekharuni.workers.dev/)** and mapped to **[etfwrites.com](https://etfwrites.com)**.
+Evaluate payload against the local OPA daemon (`http://localhost:8181/v1/data/etf/governance`):
+
+```bash
+# Start OPA daemon
+opa run --server --addr :8181 pipeline/policy.rego
+
+# Evaluate
+curl -s -X POST http://localhost:8181/v1/data/etf/governance \
+  -H "Content-Type: application/json" \
+  -d @pipeline/test_payload.json | python3 -m json.tool
+```
+
+---
+
+## 🔭 Langfuse Tracing
+
+Set credentials to stream execution traces:
+
+```bash
+export LANGFUSE_PUBLIC_KEY="pk-lf-..."
+export LANGFUSE_SECRET_KEY="sk-lf-..."
+export LANGFUSE_BASE_URL="https://us.cloud.langfuse.com"
+```
+
+View live traces, sessions, and quality scores at:  
+👉 **[https://us.cloud.langfuse.com](https://us.cloud.langfuse.com)**
+
+---
+
+## 🛠️ Local Development & Deployment
+
+```bash
+# Frontend
+npm install
+npm run dev
+npm run build
+
+# Deploy to Cloudflare
+npx wrangler deploy
+```
